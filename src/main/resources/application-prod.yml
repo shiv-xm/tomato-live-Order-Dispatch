@@ -1,0 +1,11 @@
+logging:
+  level:
+    root: INFO
+    com.tomato: INFO
+    org.springframework.security: WARN
+
+management:
+  endpoint:
+    health:
+      show-details: never
+

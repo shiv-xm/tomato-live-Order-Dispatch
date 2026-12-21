@@ -1,0 +1,109 @@
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+spring:
+  application:
+    name: tomato-delivery-dispatch
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/tomato}
+    username: ${DATABASE_USERNAME:tomato}
+    password: ${DATABASE_PASSWORD:}
+    hikari:
+      maximum-pool-size: 30
+      minimum-idle: 5
+      connection-timeout: 10000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+        format_sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2000ms
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:tomato}
+    password: ${RABBITMQ_PASSWORD:}
+    listener:
+      simple:
+        acknowledge-mode: auto
+        concurrency: 4
+        max-concurrency: 12
+        prefetch: 4
+        default-requeue-rejected: false
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+
+springdoc:
+  swagger-ui:
+    path: /docs
+    operations-sorter: method
+    tags-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+
+tomato:
+  jwt:
+    secret: ${JWT_SECRET:}
+    expiration-seconds: ${JWT_EXPIRATION_SECONDS:86400}
+  payment:
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET:}
+    tolerance-seconds: ${PAYMENT_WEBHOOK_TOLERANCE_SECONDS:300}
+  dispatch:
+    offer-timeout-seconds: 30
+    search-radius-km: 8.0
+    max-candidates-per-query: 50
+    rider-stale-seconds: 60
+    outbox-poll-interval-ms: 500
+    outbox-batch-size: 50
+    expiry-scan-interval-ms: 1000
+    offline-scan-interval-ms: 5000
+    redis-geo-key: riders:geo
+    redis-seen-key: riders:seen
+    redis-loc-prefix: "riders:loc:"
+    redis-rider-orders-prefix: "riders:orders:"
+    redis-pubsub-channel: "tomato:order:events"
+    max-offer-attempts: 20
+    retry-delay-seconds: 5
+  eta:
+    average-speed-kmh: 22.0
+    pickup-buffer-minutes: 3
+    dropoff-buffer-minutes: 2
+    default-prep-minutes: 15
+  eval:
+    enabled: ${EVAL_ENABLED:false}
+  ai:
+    api-key: ${AI_API_KEY:}
+    model: ${AI_MODEL:gemini-2.0-flash}
+    endpoint: "https://generativelanguage.googleapis.com/v1beta/models"
+    timeout-ms: 8000
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:false}
+    auth-per-minute: 30
+    orders-per-minute: 60
+    location-per-minute: 120
+

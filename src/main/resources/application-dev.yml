@@ -1,0 +1,14 @@
+spring:
+  jpa:
+    show-sql: false
+
+logging:
+  level:
+    com.tomato: INFO
+    org.springframework.security: WARN
+    org.hibernate.SQL: WARN
+
+tomato:
+  eval:
+    enabled: ${EVAL_ENABLED:true}
+

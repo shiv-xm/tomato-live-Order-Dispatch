@@ -1,0 +1,40 @@
+# Build & Maven
+target/
+*.class
+*.jar
+*.war
+*.log
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Temp
+tmp/
+*.tmp
+
+# Internal planning docs
+IMPLEMENTATION_STATUS.md
+PROJECT_PLAN.md
+ARCHITECTURE.md
+
