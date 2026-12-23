@@ -7,6 +7,10 @@ server:
 spring:
   application:
     name: tomato-delivery-dispatch
+  config:
+    import: optional:file:.env[.properties]
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/tomato}
     username: ${DATABASE_USERNAME:tomato}
