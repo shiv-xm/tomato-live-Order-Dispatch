@@ -33,8 +33,11 @@ venv/
 tmp/
 *.tmp
 
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
 # Internal planning docs
 IMPLEMENTATION_STATUS.md
 PROJECT_PLAN.md
-ARCHITECTURE.md
 
