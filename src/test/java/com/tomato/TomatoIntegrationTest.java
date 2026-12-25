@@ -353,7 +353,10 @@ class TomatoIntegrationTest {
         DispatchOffer secondOffer = null;
         while (System.currentTimeMillis() < deadline) {
             offers = offerRepository.findByOrderIdOrderByOfferedAtAsc(oid);
-            secondOffer = offers.stream().filter(o -> o.getStatus() == OfferStatus.PENDING).findFirst().orElse(null);
+            secondOffer = offers.stream()
+                    .filter(o -> !o.getId().equals(firstOffer.getId()) && o.getStatus() == OfferStatus.PENDING)
+                    .findFirst()
+                    .orElse(null);
             if (secondOffer != null) break;
             Thread.sleep(200);
         }
