@@ -88,24 +88,24 @@ export function MapView({
       scrollWheelZoom: true,
     });
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
-      maxZoom: 19,
-    }).addTo(map);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19,
+      }).addTo(map);
 
-    map.on('click', (e: L.LeafletMouseEvent) => {
-      if (onPickRef.current) {
-        onPickRef.current(
-          Number(e.latlng.lat.toFixed(6)),
-          Number(e.latlng.lng.toFixed(6))
-        );
-      }
-    });
+      map.on('click', (e: L.LeafletMouseEvent) => {
+        if (onPickRef.current) {
+          onPickRef.current(
+            Number(e.latlng.lat.toFixed(6)),
+            Number(e.latlng.lng.toFixed(6))
+          );
+        }
+      });
 
-    layerRef.current = L.layerGroup().addTo(map);
-    mapRef.current = map;
+      layerRef.current = L.layerGroup().addTo(map);
+      mapRef.current = map;
 
-    return () => {
+      return() => {
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
