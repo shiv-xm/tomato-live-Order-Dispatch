@@ -20,8 +20,8 @@ flowchart LR
 
 | Module | Responsibility |
 |---|---|
-| `config` | Security, Redis, RabbitMQ, OpenAPI (`/docs`), CORS/Web, scheduling, clock config |
-| `common` | Standard error DTO, global exception handler, JWT auth, security ownership checks, geo math (Haversine), event records |
+| `config` | Security (`ASYNC`/`ERROR` dispatcher permit + optional `RateLimitFilter`), Redis, RabbitMQ, OpenAPI (`/docs`), CORS/Web, scheduling, clock config |
+| `common` | Standard error DTO, global exception handler (`400/401/403/404/405/406/409/415/500` always JSON), JWT auth, optional Redis `RateLimitFilter`, security ownership checks, geo math (Haversine), event records |
 | `auth` | Registration, login, current user endpoint, BCrypt password hashing |
 | `user` | Core `users` entity & repository (`CUSTOMER`, `RESTAURANT`, `RIDER`, `ADMIN`) |
 | `customer` | Customer profile entity & repository |
@@ -97,9 +97,9 @@ sequenceDiagram
     OP->>PG: Mark outbox PUBLISHED
     MQ->>DW: Deliver DispatchMessage
     DW->>PG: Idempotency check (processed_messages) + verify order READY & unassigned
-    DW->>RD: GEOSEARCH nearby riders within radius
+    DW->>RD: GEOSEARCH nearby riders within radius (limit 200)
     DW->>PG: Filter online/fresh/capacity/not-previously-offered, pick nearest
-    DW->>PG: Insert DispatchOffer(PENDING, expires_at = now() + 30s)
+    DW->>PG: Atomic INSERT DispatchOffer (ON CONFLICT DO NOTHING, expires_at = now() + 30s)
     Note over DW,PG: ExpiryScanner runs every 1s using FOR UPDATE SKIP LOCKED.<br/>Expired offers become EXPIRED and enqueue next-rider OutboxEvent.
 ```
 

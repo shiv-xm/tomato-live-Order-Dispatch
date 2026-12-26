@@ -1,6 +1,17 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Bike, ChefHat, FlaskConical, ShieldAlert, ShoppingBag } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import {
+  Bike,
+  ChefHat,
+  Database,
+  FlaskConical,
+  Radio,
+  ShieldAlert,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Zap,
+} from 'lucide-react';
 import { DevSandboxModal } from '../components/DevSandboxModal';
 import { MapView } from '../components/MapView';
 import { useToast } from '../components/Toast';
@@ -10,9 +21,11 @@ import type { UserRole } from '../types/api';
 type RegisterRole = 'CUSTOMER' | 'RESTAURANT' | 'RIDER';
 
 export function AuthPage() {
-  const { login, register } = useAuth();
+  const { login, register, authNotice, clearAuthNotice } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
+  const navState = (location.state as { from?: string; reason?: string } | null) ?? null;
 
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [role, setRole] = useState<RegisterRole>('CUSTOMER');
@@ -26,20 +39,31 @@ export function AuthPage() {
   const [lng, setLng] = useState(72.8777);
   const [capacity, setCapacity] = useState(2);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(navState?.reason ?? null);
   const [sandboxOpen, setSandboxOpen] = useState(false);
 
+  useEffect(() => {
+    if (authNotice) {
+      setError(authNotice);
+    }
+  }, [authNotice]);
+
   const redirectForRole = (r: UserRole) => {
+    if (navState?.from && r === 'CUSTOMER' && navState.from === '/cart') {
+      navigate('/cart', { replace: true });
+      return;
+    }
     if (r === 'RESTAURANT') navigate('/restaurant');
     else if (r === 'RIDER') navigate('/rider');
     else if (r === 'ADMIN') navigate('/admin');
-    else navigate('/');
+    else navigate(navState?.from || '/');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    clearAuthNotice();
     try {
       if (mode === 'login') {
         const s = await login({ email: email.trim(), password });
@@ -73,39 +97,57 @@ export function AuthPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl py-4">
-      <div className="grid gap-6 lg:grid-cols-12">
+    <div className="mx-auto w-full max-w-5xl py-2 sm:py-6">
+      <div className="grid items-stretch gap-6 lg:grid-cols-12">
         {/* Left brand panel */}
-        <div className="flex flex-col justify-between rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-tomato-950 p-8 text-white shadow-float lg:col-span-5">
-          <div>
-            <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-tomato-500 text-2xl font-extrabold shadow-lg">
-              T
+        <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-tomato-950 p-7 text-white shadow-float sm:p-8 lg:col-span-5">
+          <div className="relative z-10">
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-tomato-200 ring-1 ring-white/15">
+              <Zap className="h-3 w-3 text-amber-300" />
+              Real-Time Dispatch Platform
             </div>
-            <h1 className="mt-6 text-3xl font-extrabold tracking-tight">
-              Real-time delivery &amp; intelligent rider dispatch.
+            <h1 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight">
+              Order live. Dispatch smarter. Track every meter.
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-slate-300">
-              Experience the full Tomato platform: idempotent ordering, HMAC-SHA256 verified
-              payments, async RabbitMQ dispatch, Redis GEO tracking, SSE live streaming, and
-              grounded AI order support.
+              Full-stack platform powered by PostgreSQL + PostGIS, Redis GEO, RabbitMQ transactional
+              outbox, SSE live tracking, HMAC-SHA256 webhooks, and grounded AI support.
             </p>
 
-            <div className="mt-8 space-y-3">
+            <div className="mt-6 space-y-2.5">
               {[
-                { icon: ShoppingBag, title: 'Customer', desc: 'Browse, order, track live & chat with AI support' },
-                { icon: ChefHat, title: 'Restaurant', desc: 'Accept paid orders & trigger async rider dispatch' },
-                { icon: Bike, title: 'Rider', desc: 'Stream GPS pings & accept atomic dispatch offers' },
+                { icon: ShoppingBag, title: 'Customer', desc: 'Idempotent checkout, SSE tracking & AI support' },
+                { icon: ChefHat, title: 'Restaurant', desc: 'Accept paid orders & fire async dispatch' },
+                { icon: Bike, title: 'Rider', desc: '5s Redis GEO pings & atomic offer acceptance' },
               ].map((item) => (
                 <div
                   key={item.title}
-                  className="flex items-start gap-3 rounded-2xl bg-white/5 p-3.5 ring-1 ring-white/10"
+                  className="flex items-start gap-3 rounded-2xl bg-white/5 p-3 ring-1 ring-white/10"
                 >
-                  <item.icon className="mt-0.5 h-5 w-5 shrink-0 text-tomato-400" />
+                  <item.icon className="mt-0.5 h-4 w-4 shrink-0 text-tomato-400" />
                   <div>
-                    <div className="text-sm font-bold">{item.title}</div>
-                    <div className="text-xs text-slate-300">{item.desc}</div>
+                    <div className="text-xs font-bold">{item.title}</div>
+                    <div className="text-[11px] text-slate-300">{item.desc}</div>
                   </div>
                 </div>
+              ))}
+            </div>
+
+            <div className="mt-6 flex flex-wrap gap-1.5">
+              {[
+                { icon: Database, label: 'PostGIS' },
+                { icon: Zap, label: 'Redis GEO' },
+                { icon: Radio, label: 'RabbitMQ + SSE' },
+                { icon: ShieldCheck, label: 'HMAC-SHA256' },
+                { icon: Sparkles, label: 'Grounded AI' },
+              ].map((chip) => (
+                <span
+                  key={chip.label}
+                  className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold text-slate-200 ring-1 ring-white/10"
+                >
+                  <chip.icon className="h-3 w-3 text-tomato-300" />
+                  {chip.label}
+                </span>
               ))}
             </div>
           </div>
@@ -113,11 +155,14 @@ export function AuthPage() {
           <button
             type="button"
             onClick={() => setSandboxOpen(true)}
-            className="mt-8 flex w-full items-center justify-center gap-2 rounded-2xl bg-white/10 px-4 py-3 text-sm font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20"
+            className="relative z-10 mt-7 flex w-full items-center justify-center gap-2 rounded-2xl bg-white/10 px-4 py-3 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20"
           >
             <FlaskConical className="h-4 w-4 text-amber-300" />
             Launch Quick Demo Sandbox (3 Roles)
           </button>
+
+          <div className="pointer-events-none -right-12 -top-12 absolute h-48 w-48 rounded-full bg-tomato-500/20 blur-3xl" />
+          <div className="pointer-events-none -bottom-16 -left-12 absolute h-48 w-48 rounded-full bg-amber-400/10 blur-3xl" />
         </div>
 
         {/* Right form card */}

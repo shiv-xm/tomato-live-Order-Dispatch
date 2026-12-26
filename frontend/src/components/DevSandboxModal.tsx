@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { FlaskConical, Rocket, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
@@ -11,6 +12,8 @@ interface DevSandboxModalProps {
 export function DevSandboxModal({ onClose }: DevSandboxModalProps) {
   const { addSavedSession } = useAuth();
   const toast = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [lat, setLat] = useState('19.0760');
   const [lng, setLng] = useState('72.8777');
   const [riderCapacity, setRiderCapacity] = useState('2');
@@ -34,45 +37,52 @@ export function DevSandboxModal({ onClose }: DevSandboxModalProps) {
       const rider = res.riders[0];
       const cust = res.customers[0];
 
-      if (rest) {
-        addSavedSession({
-          token: rest.token,
-          userId: `rest-${rest.id}`,
-          actorId: rest.id,
-          name: 'Sandbox Restaurant',
-          email: `eval-rest-${rest.id.slice(0, 6)}@tomato.local`,
-          role: 'RESTAURANT',
-          label: 'Sandbox',
-        });
-      }
-      if (rider) {
-        addSavedSession({
-          token: rider.token,
-          userId: `rider-${rider.id}`,
-          actorId: rider.id,
-          name: 'Sandbox Rider',
-          email: `eval-rider-${rider.id.slice(0, 6)}@tomato.local`,
-          role: 'RIDER',
-          label: 'Sandbox',
-        });
-      }
-      if (cust) {
-        addSavedSession(
-          {
-            token: cust.token,
-            userId: `cust-${cust.id}`,
-            actorId: cust.id,
-            name: 'Sandbox Customer',
-            email: `eval-cust-${cust.id.slice(0, 6)}@tomato.local`,
-            role: 'CUSTOMER',
-            label: 'Sandbox',
-          },
-          true
-        );
-      }
+      const hydrateActor = async (
+        actor: { id: string; token: string },
+        fallbackName: string,
+        role: 'RESTAURANT' | 'RIDER' | 'CUSTOMER',
+        activate = false
+      ) => {
+        try {
+          const me = await api.me(actor.token);
+          addSavedSession(
+            {
+              token: actor.token,
+              userId: me.userId,
+              actorId: me.actorId ?? actor.id,
+              name: fallbackName,
+              email: me.email,
+              role,
+              label: 'Sandbox',
+            },
+            activate
+          );
+        } catch {
+          addSavedSession(
+            {
+              token: actor.token,
+              userId: `${role.toLowerCase()}-${actor.id}`,
+              actorId: actor.id,
+              name: fallbackName,
+              email: `eval-${role.toLowerCase()}-${actor.id.slice(0, 6)}@tomato.local`,
+              role,
+              label: 'Sandbox',
+            },
+            activate
+          );
+        }
+      };
+
+      if (rest) await hydrateActor(rest, 'Sandbox Restaurant', 'RESTAURANT');
+      if (rider) await hydrateActor(rider, 'Sandbox Rider', 'RIDER');
+      if (cust) await hydrateActor(cust, 'Sandbox Customer', 'CUSTOMER', true);
 
       toast.success('Provisioned Customer, Restaurant & Rider! Switch roles in the sidebar.');
       onClose();
+      if (location.pathname.startsWith('/auth')) {
+        const from = (location.state as { from?: string } | null)?.from;
+        navigate(from || '/', { replace: true });
+      }
     } catch (err) {
       setError(
         err instanceof Error

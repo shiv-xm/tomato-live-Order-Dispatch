@@ -40,4 +40,6 @@ frontend/dist/
 # Internal planning docs
 IMPLEMENTATION_STATUS.md
 PROJECT_PLAN.md
+API_TESTING_GUIDE.md
+AUDIT_REPORT.md
 

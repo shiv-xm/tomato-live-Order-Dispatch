@@ -5,7 +5,7 @@ import { MapView } from '../components/MapView';
 import { useToast } from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { api } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import { createUuid, formatCurrency } from '../lib/format';
 
 export function CartPage() {
@@ -44,7 +44,9 @@ export function CartPage() {
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!session) {
-      navigate('/auth');
+      navigate('/auth', {
+        state: { from: '/cart', reason: 'Please sign in as a Customer to place your order.' },
+      });
       return;
     }
     if (session.role !== 'CUSTOMER') {
@@ -74,6 +76,16 @@ export function CartPage() {
       );
       navigate(`/orders/${order.id}`);
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        toast.error('Session expired or invalid. Please sign in again — your cart is saved.');
+        navigate('/auth', {
+          state: {
+            from: '/cart',
+            reason: 'Your previous token expired or was invalidated. Sign in to complete checkout.',
+          },
+        });
+        return;
+      }
       setError(err instanceof Error ? err.message : 'Failed to place order');
     } finally {
       setSubmitting(false);
@@ -248,6 +260,20 @@ export function CartPage() {
                 className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-[11px] text-slate-700"
               />
             </div>
+
+            {!session && (
+              <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+                Sign in as a <strong>Customer</strong> to complete checkout — your cart will be
+                preserved.
+              </div>
+            )}
+
+            {session && session.role !== 'CUSTOMER' && (
+              <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+                Currently signed in as <strong>{session.role}</strong>. Switch to a{' '}
+                <strong>CUSTOMER</strong> session in the sidebar to place orders.
+              </div>
+            )}
 
             {error && (
               <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">

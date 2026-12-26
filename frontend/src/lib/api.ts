@@ -85,6 +85,17 @@ async function request<T>(
       Array.isArray(errBody.details) && errBody.details.length > 0
         ? ` (${errBody.details.join(', ')})`
         : '';
+
+    // Notify AuthContext immediately whenever an authenticated API call gets rejected with 401
+    if (
+      res.status === 401 &&
+      token &&
+      !path.startsWith('/api/auth/login') &&
+      !path.startsWith('/api/auth/register')
+    ) {
+      window.dispatchEvent(new CustomEvent('tomato:auth-invalid', { detail: { token, path } }));
+    }
+
     throw new ApiError(
       res.status,
       (errBody.message || errBody.error || `Request failed with HTTP ${res.status}`) + detailSuffix,
