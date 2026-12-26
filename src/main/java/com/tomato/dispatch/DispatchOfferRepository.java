@@ -57,6 +57,27 @@ public interface DispatchOfferRepository extends JpaRepository<DispatchOffer, UU
     boolean hasActivePendingOffer(@Param("orderId") UUID orderId);
 
     @Query(value = """
+            SELECT COUNT(*) > 0 FROM dispatch_offers
+            WHERE order_id = :orderId
+              AND status = 'PENDING'
+            """, nativeQuery = true)
+    boolean hasAnyPendingOffer(@Param("orderId") UUID orderId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = false)
+    @Query(value = """
+            INSERT INTO dispatch_offers (id, order_id, rider_id, status, offered_at, expires_at)
+            VALUES (:id, :orderId, :riderId, 'PENDING', :offeredAt, :expiresAt)
+            ON CONFLICT DO NOTHING
+            """, nativeQuery = true)
+    int tryInsertPendingOffer(
+            @Param("id") UUID id,
+            @Param("orderId") UUID orderId,
+            @Param("riderId") UUID riderId,
+            @Param("offeredAt") java.time.Instant offeredAt,
+            @Param("expiresAt") java.time.Instant expiresAt
+    );
+
+    @Query(value = """
             SELECT clock_timestamp() < :expiresAt
             """, nativeQuery = true)
     boolean isBeforeDatabaseNow(@Param("expiresAt") java.time.Instant expiresAt);

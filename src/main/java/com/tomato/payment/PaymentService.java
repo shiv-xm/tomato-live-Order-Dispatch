@@ -8,6 +8,7 @@ import com.tomato.order.Order;
 import com.tomato.order.OrderEvent;
 import com.tomato.order.OrderEventService;
 import com.tomato.order.OrderRepository;
+import com.tomato.order.OrderStatus;
 import com.tomato.tracking.RealtimeEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -99,7 +100,8 @@ public class PaymentService {
     }
 
     private WebhookResponse doProcessWebhook(PaymentWebhookPayload payload) {
-        if (webhookEventRepository.existsByProviderEventId(payload.id())) {
+        int claimed = webhookEventRepository.tryInsert(UUID.randomUUID(), payload.id(), payload.type(), "PROCESSING");
+        if (claimed == 0) {
             UUID orderId = payload.data() != null ? payload.data().order_id() : null;
             return new WebhookResponse("already_processed", payload.id(), orderId);
         }
@@ -112,7 +114,7 @@ public class PaymentService {
             return handlePaymentFailed(payload);
         }
 
-        webhookEventRepository.saveAndFlush(new WebhookEvent(payload.id(), payload.type(), "IGNORED"));
+        webhookEventRepository.updateStatus(payload.id(), "IGNORED");
         return new WebhookResponse("ignored", payload.id(), payload.data() != null ? payload.data().order_id() : null);
     }
 
@@ -130,12 +132,21 @@ public class PaymentService {
             );
         }
 
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            webhookEventRepository.updateStatus(payload.id(), "IGNORED");
+            orderEventService.record(order.getId(), "PAYMENT_RECEIVED_AFTER_CANCEL", Map.of(
+                    "provider_event_id", payload.id(),
+                    "amount", webhookAmount
+            ));
+            return new WebhookResponse("order_cancelled", payload.id(), order.getId());
+        }
+
         if (paymentRepository.existsByOrderIdAndStatus(order.getId(), "SUCCEEDED")) {
-            webhookEventRepository.saveAndFlush(new WebhookEvent(payload.id(), payload.type(), "IGNORED"));
+            webhookEventRepository.updateStatus(payload.id(), "IGNORED");
             return new WebhookResponse("already_paid", payload.id(), order.getId());
         }
 
-        webhookEventRepository.saveAndFlush(new WebhookEvent(payload.id(), payload.type(), "PROCESSED"));
+        webhookEventRepository.updateStatus(payload.id(), "PROCESSED");
         paymentRepository.saveAndFlush(new Payment(order.getId(), webhookAmount, "SUCCEEDED", payload.id()));
 
         Instant now = Instant.now();
@@ -164,7 +175,7 @@ public class PaymentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found: " + data.order_id()));
 
         BigDecimal webhookAmount = data.amount().setScale(2, RoundingMode.HALF_UP);
-        webhookEventRepository.saveAndFlush(new WebhookEvent(payload.id(), payload.type(), "PROCESSED"));
+        webhookEventRepository.updateStatus(payload.id(), "PROCESSED");
         paymentRepository.saveAndFlush(new Payment(order.getId(), webhookAmount, "FAILED", payload.id()));
 
         OrderEvent event = orderEventService.record(order.getId(), "PAYMENT_FAILED", Map.of(

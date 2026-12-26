@@ -44,11 +44,13 @@ public class OfflineRiderDetector {
     @Transactional
     public void detectAndMarkOffline() {
         Instant cutoff = Instant.now().minusSeconds(staleSeconds);
+        long cutoffMs = cutoff.toEpochMilli();
         Set<UUID> staleIds = new LinkedHashSet<>();
 
+        boolean redisAvailable = true;
         try {
             Set<String> expiredMembers = redisTemplate.opsForZSet()
-                    .rangeByScore(seenKey, 0, cutoff.toEpochMilli());
+                    .rangeByScore(seenKey, 0, cutoffMs);
             if (expiredMembers != null) {
                 for (String m : expiredMembers) {
                     try {
@@ -58,11 +60,31 @@ public class OfflineRiderDetector {
                 }
             }
         } catch (Exception e) {
+            redisAvailable = false;
             log.warn("Failed to scan stale riders in Redis: {}", e.getMessage());
         }
 
-        // Belt-and-suspenders DB check for riders whose last_location_at exceeded stale window
-        staleIds.addAll(riderRepository.findStaleOnlineRiderIds(cutoff));
+        // Belt-and-suspenders DB check for riders whose last_location_at exceeded stale window.
+        // Guard against premature eviction when the Redis online-flag cache delays DB timestamp sync:
+        // if Redis shows a fresh ping (>= cutoffMs), sync DB instead of marking the rider OFFLINE.
+        List<UUID> dbStaleIds = riderRepository.findStaleOnlineRiderIds(cutoff);
+        for (UUID riderId : dbStaleIds) {
+            if (staleIds.contains(riderId)) {
+                continue;
+            }
+            if (redisAvailable) {
+                try {
+                    Double seenMs = redisTemplate.opsForZSet().score(seenKey, riderId.toString());
+                    if (seenMs != null && seenMs >= cutoffMs) {
+                        riderRepository.markOnline(riderId, Instant.ofEpochMilli(seenMs.longValue()));
+                        continue;
+                    }
+                } catch (Exception e) {
+                    log.warn("Failed to verify Redis freshness for rider {}: {}", riderId, e.getMessage());
+                }
+            }
+            staleIds.add(riderId);
+        }
 
         if (staleIds.isEmpty()) {
             return;

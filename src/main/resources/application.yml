@@ -36,12 +36,19 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+      username: ${REDIS_USERNAME:}
+      password: ${REDIS_PASSWORD:}
+      ssl:
+        enabled: ${REDIS_SSL:false}
       timeout: 2000ms
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USERNAME:tomato}
     password: ${RABBITMQ_PASSWORD:}
+    virtual-host: ${RABBITMQ_VIRTUAL_HOST:/}
+    ssl:
+      enabled: ${RABBITMQ_SSL_ENABLED:false}
     listener:
       simple:
         acknowledge-mode: auto
@@ -80,7 +87,7 @@ tomato:
   dispatch:
     offer-timeout-seconds: 30
     search-radius-km: 8.0
-    max-candidates-per-query: 50
+    max-candidates-per-query: 200
     rider-stale-seconds: 60
     outbox-poll-interval-ms: 500
     outbox-batch-size: 50

@@ -13,7 +13,6 @@ import com.tomato.rider.Rider;
 import com.tomato.rider.RiderRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -89,7 +88,7 @@ public class DispatchService {
         if (order.getStatus() != OrderStatus.READY || order.getRiderId() != null) {
             return false;
         }
-        if (dispatchOfferRepository.hasActivePendingOffer(orderId)) {
+        if (dispatchOfferRepository.hasAnyPendingOffer(orderId)) {
             return false;
         }
 
@@ -132,27 +131,27 @@ public class DispatchService {
             if (rider == null) {
                 continue;
             }
+            UUID offerId = UUID.randomUUID();
             Instant now = Instant.now();
             Instant expiresAt = now.plusSeconds(config.offerTimeoutSeconds());
-            try {
-                DispatchOffer offer = dispatchOfferRepository.saveAndFlush(
-                        new DispatchOffer(orderId, rider.getId(), now, expiresAt)
-                );
-                orderEventService.record(orderId, "OFFER_CREATED", Map.of(
-                        "offer_id", offer.getId().toString(),
-                        "rider_id", rider.getId().toString(),
-                        "distance_km", Math.round(candidate.distanceKm() * 100.0) / 100.0,
-                        "expires_at", expiresAt.toString()
-                ));
-                log.info("Created dispatch offer {} for order {} -> rider {} ({} km)",
-                        offer.getId(), orderId, rider.getId(),
-                        String.format("%.2f", candidate.distanceKm()));
-                return true;
-            } catch (DataIntegrityViolationException ex) {
-                // Another concurrent worker already created an active pending offer for this order
-                log.debug("Offer insert conflict for order {} (likely already offered concurrently)", orderId);
+            // Use ON CONFLICT DO NOTHING so concurrent inserts never abort the PostgreSQL transaction
+            int inserted = dispatchOfferRepository.tryInsertPendingOffer(
+                    offerId, orderId, rider.getId(), now, expiresAt
+            );
+            if (inserted == 0) {
+                log.debug("Offer insert conflict for order {} (already has a pending offer)", orderId);
                 return false;
             }
+            orderEventService.record(orderId, "OFFER_CREATED", Map.of(
+                    "offer_id", offerId.toString(),
+                    "rider_id", rider.getId().toString(),
+                    "distance_km", Math.round(candidate.distanceKm() * 100.0) / 100.0,
+                    "expires_at", expiresAt.toString()
+            ));
+            log.info("Created dispatch offer {} for order {} -> rider {} ({} km)",
+                    offerId, orderId, rider.getId(),
+                    String.format("%.2f", candidate.distanceKm()));
+            return true;
         }
 
         scheduleRetry(orderId, "NO_ELIGIBLE_RIDERS_WITH_CAPACITY");

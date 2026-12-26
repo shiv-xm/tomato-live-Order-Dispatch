@@ -43,6 +43,7 @@ public class RiderLocationService {
 
     private static final Logger log = LoggerFactory.getLogger(RiderLocationService.class);
     private static final String ONLINE_FLAG_PREFIX = "riders:online-flag:";
+    private static final Duration ONLINE_FLAG_TTL = Duration.ofSeconds(20);
 
     private final StringRedisTemplate redisTemplate;
     private final RiderRepository riderRepository;
@@ -106,7 +107,7 @@ public class RiderLocationService {
     public void registerInitialLocation(UUID riderId, double latitude, double longitude, Instant now) {
         writeLocationToRedis(riderId, latitude, longitude, 0.0, 0.0, now);
         try {
-            redisTemplate.opsForValue().set(ONLINE_FLAG_PREFIX + riderId, "1", Duration.ofSeconds(45));
+            redisTemplate.opsForValue().set(ONLINE_FLAG_PREFIX + riderId, "1", ONLINE_FLAG_TTL);
         } catch (Exception e) {
             log.warn("Failed to set online flag for rider {}: {}", riderId, e.getMessage());
         }
@@ -137,6 +138,7 @@ public class RiderLocationService {
             redisTemplate.expire(locKey, Duration.ofMinutes(10));
         } catch (Exception e) {
             log.error("Failed to write rider {} location to Redis: {}", riderId, e.getMessage());
+            throw new IllegalStateException("Location index temporarily unavailable", e);
         }
     }
 
@@ -226,9 +228,9 @@ public class RiderLocationService {
             String flagKey = ONLINE_FLAG_PREFIX + riderId;
             Boolean isFreshFlag = redisTemplate.hasKey(flagKey);
             if (Boolean.FALSE.equals(isFreshFlag)) {
-                // Only hit PostgreSQL once every ~45s instead of every 5s GPS ping
+                // Only hit PostgreSQL once every ~20s instead of every 5s GPS ping
                 riderRepository.markOnline(riderId, now);
-                redisTemplate.opsForValue().set(flagKey, "1", Duration.ofSeconds(45));
+                redisTemplate.opsForValue().set(flagKey, "1", ONLINE_FLAG_TTL);
             }
         } catch (Exception e) {
             log.warn("Redis online-flag check failed for rider {}; updating DB directly: {}", riderId, e.getMessage());

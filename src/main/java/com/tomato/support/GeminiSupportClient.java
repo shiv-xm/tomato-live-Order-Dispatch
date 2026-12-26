@@ -3,6 +3,7 @@ package com.tomato.support;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tomato.common.exception.TomatoException;
 import com.tomato.common.security.AuthenticatedUser;
 import com.tomato.config.TomatoProperties;
 import org.slf4j.Logger;
@@ -128,6 +129,8 @@ public class GeminiSupportClient {
                 contents.add(Map.of("role", "user", "parts", responseParts));
             }
             return null;
+        } catch (TomatoException e) {
+            throw e;
         } catch (Exception e) {
             log.warn("Gemini API support call failed, falling back to deterministic engine: {}", e.getMessage());
             return null;
