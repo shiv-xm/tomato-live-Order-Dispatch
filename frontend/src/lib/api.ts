@@ -116,8 +116,8 @@ async function request<T>(
 
 export const api = {
   // Health
-  async health(): Promise<{ status: string;[key: string]: unknown }> {
-    const { data } = await request<{ status: string;[key: string]: unknown }>('/actuator/health');
+  async health(): Promise<{ status: string; [key: string]: unknown }> {
+    const { data } = await request<{ status: string; [key: string]: unknown }>('/actuator/health');
     return data;
   },
 

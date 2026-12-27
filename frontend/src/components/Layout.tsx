@@ -123,12 +123,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const renderApiPill = (compact = false) => (
     <div className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold">
       <span
-        className={`inline-flex h-2 w-2 shrink-0 rounded-full ${backendStatus === 'online'
+        className={`inline-flex h-2 w-2 shrink-0 rounded-full ${
+          backendStatus === 'online'
             ? 'bg-emerald-500'
             : backendStatus === 'offline'
               ? 'bg-rose-500'
               : 'animate-pulse bg-amber-400'
-          }`}
+        }`}
       />
       <span className="whitespace-nowrap text-slate-600">
         {compact
@@ -137,12 +138,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
             : backendStatus === 'offline'
               ? 'Offline'
               : '…'
-          : `API ${backendStatus === 'online'
-            ? 'Connected'
-            : backendStatus === 'offline'
-              ? 'Unreachable'
-              : 'Checking…'
-          }`}
+          : `API ${
+              backendStatus === 'online'
+                ? 'Connected'
+                : backendStatus === 'offline'
+                  ? 'Unreachable'
+                  : 'Checking…'
+            }`}
       </span>
       <button
         type="button"
@@ -159,8 +161,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <div className="flex h-full flex-col">
       {/* Brand + Collapse Toggle */}
       <div
-        className={`flex h-16 items-center border-b border-slate-100 ${isRail ? 'justify-center px-2' : 'justify-between px-4'
-          }`}
+        className={`flex h-16 items-center border-b border-slate-100 ${
+          isRail ? 'justify-center px-2' : 'justify-between px-4'
+        }`}
       >
         <Link
           to="/"
@@ -236,10 +239,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
             onClick={() => setMobileOpen(false)}
             title={isRail ? item.label : undefined}
             className={({ isActive }) =>
-              `relative flex items-center rounded-xl text-sm font-semibold transition ${isRail ? 'justify-center p-2.5' : 'justify-between px-3 py-2.5'
-              } ${isActive
-                ? 'bg-tomato-50 text-tomato-700 ring-1 ring-tomato-100'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              `relative flex items-center rounded-xl text-sm font-semibold transition ${
+                isRail ? 'justify-center p-2.5' : 'justify-between px-3 py-2.5'
+              } ${
+                isActive
+                  ? 'bg-tomato-50 text-tomato-700 ring-1 ring-tomato-100'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`
             }
           >
@@ -281,10 +286,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 return (
                   <div
                     key={s.token.slice(-12)}
-                    className={`group flex items-center justify-between rounded-xl px-2.5 py-2 text-xs transition ${isCurrent
+                    className={`group flex items-center justify-between rounded-xl px-2.5 py-2 text-xs transition ${
+                      isCurrent
                         ? 'bg-slate-900 text-white shadow-sm'
                         : 'text-slate-600 hover:bg-slate-100'
-                      }`}
+                    }`}
                   >
                     <button
                       type="button"
@@ -296,8 +302,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
                         {isSwitching ? 'Verifying…' : s.name}
                       </span>
                       <span
-                        className={`text-[10px] font-medium uppercase tracking-wide ${isCurrent ? 'text-slate-300' : 'text-slate-400'
-                          }`}
+                        className={`text-[10px] font-medium uppercase tracking-wide ${
+                          isCurrent ? 'text-slate-300' : 'text-slate-400'
+                        }`}
                       >
                         {s.role}
                         {s.label ? ` · ${s.label}` : ''}
@@ -330,8 +337,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
             setMobileOpen(false);
           }}
           title={isRail ? 'Quick Demo Sandbox' : undefined}
-          className={`flex w-full items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50/70 text-xs font-bold text-violet-700 transition hover:bg-violet-100 ${isRail ? 'p-2.5' : 'px-3 py-2'
-            }`}
+          className={`flex w-full items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50/70 text-xs font-bold text-violet-700 transition hover:bg-violet-100 ${
+            isRail ? 'p-2.5' : 'px-3 py-2'
+          }`}
         >
           <FlaskConical className="h-4 w-4 shrink-0" />
           {!isRail && <span>Quick Demo Sandbox</span>}
@@ -395,10 +403,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div className="flex shrink-0 items-center gap-2">
             <Link
               to="/"
-              className={`hidden items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition md:inline-flex ${location.pathname === '/'
+              className={`hidden items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition md:inline-flex ${
+                location.pathname === '/'
                   ? 'bg-tomato-50 text-tomato-700'
                   : 'text-slate-600 hover:bg-slate-100'
-                }`}
+              }`}
             >
               <UtensilsCrossed className="h-3.5 w-3.5" />
               Restaurants
@@ -453,8 +462,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen w-full overflow-x-hidden bg-[#F8F9FB]">
       {/* Desktop collapsible sidebar */}
       <aside
-        className={`sticky top-0 hidden h-screen shrink-0 border-r border-slate-200/80 bg-white transition-all duration-200 ease-in-out lg:block ${collapsed ? 'w-[76px]' : 'w-64'
-          }`}
+        className={`sticky top-0 hidden h-screen shrink-0 border-r border-slate-200/80 bg-white transition-all duration-200 ease-in-out lg:block ${
+          collapsed ? 'w-[76px]' : 'w-64'
+        }`}
       >
         {renderSidebarInner(collapsed)}
       </aside>
