@@ -1,5 +1,5 @@
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${PORT:${SERVER_PORT:8080}}
   error:
     include-message: never
     include-stacktrace: never
@@ -40,7 +40,8 @@ spring:
       password: ${REDIS_PASSWORD:}
       ssl:
         enabled: ${REDIS_SSL:false}
-      timeout: 2000ms
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:10000ms}
+      timeout: ${REDIS_TIMEOUT:10000ms}
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
@@ -49,6 +50,7 @@ spring:
     virtual-host: ${RABBITMQ_VIRTUAL_HOST:/}
     ssl:
       enabled: ${RABBITMQ_SSL_ENABLED:false}
+    connection-timeout: 10000ms
     listener:
       simple:
         acknowledge-mode: auto

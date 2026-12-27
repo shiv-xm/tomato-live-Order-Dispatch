@@ -23,6 +23,7 @@ public class RedisConfig {
     ) {
         RedisMessageListenerContainer container = new RedisMessageListenerContainer();
         container.setConnectionFactory(connectionFactory);
+        container.setRecoveryInterval(5000L);
         container.addMessageListener(subscriber, orderEventsTopic);
         return container;
     }
