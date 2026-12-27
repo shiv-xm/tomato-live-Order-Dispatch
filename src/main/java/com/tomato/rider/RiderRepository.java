@@ -68,5 +68,8 @@ public interface RiderRepository extends JpaRepository<Rider, UUID> {
     List<UUID> findStaleOnlineRiderIds(@Param("cutoff") Instant cutoff);
 
     long countByAvailabilityStatus(AvailabilityStatus status);
+
+    @Query("SELECT COUNT(r) FROM Rider r WHERE r.currentLoad >= 2")
+    long countBatchedRiders();
 }
 

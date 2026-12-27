@@ -28,6 +28,9 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     @Query("SELECT o FROM Order o WHERE o.status = 'READY' AND o.riderId IS NULL")
     List<Order> findUnassignedReadyOrders();
 
+    @Query("SELECT o FROM Order o WHERE o.status IN ('PLACED', 'ACCEPTED', 'READY', 'PICKED_UP') ORDER BY o.updatedAt ASC")
+    List<Order> findActiveOrders();
+
     @Modifying(flushAutomatically = true, clearAutomatically = false)
     @Query(value = """
             UPDATE orders
