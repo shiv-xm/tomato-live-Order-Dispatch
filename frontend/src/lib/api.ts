@@ -20,7 +20,14 @@ import type {
 } from '../types/api';
 import { signWebhookPayload } from './crypto';
 
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
+export const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL ||
+  import.meta.env.VITE_API_URL ||
+  import.meta.env.NEXT_PUBLIC_API_URL ||
+  'http://localhost:8080'
+).replace(/\/$/, '');
+
+export const API_URL = API_BASE_URL;
 
 export class ApiError extends Error {
   status: number;
@@ -64,7 +71,7 @@ async function request<T>(
   } catch {
     throw new ApiError(
       0,
-      'Cannot reach the Tomato backend API. Make sure the Spring Boot server is running on port 8080.',
+      `Cannot reach the Tomato backend API at ${API_BASE_URL}. Please check that the server is running and CORS is allowed.`,
       'NETWORK_ERROR'
     );
   }
@@ -109,8 +116,8 @@ async function request<T>(
 
 export const api = {
   // Health
-  async health(): Promise<{ status: string; [key: string]: unknown }> {
-    const { data } = await request<{ status: string; [key: string]: unknown }>('/actuator/health');
+  async health(): Promise<{ status: string;[key: string]: unknown }> {
+    const { data } = await request<{ status: string;[key: string]: unknown }>('/actuator/health');
     return data;
   },
 
